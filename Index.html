@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Notes</title>
+
+<style>
+:root {
+    --gold: #D4AF37;
+    --white: #fff;
+    --bg: #f9f9f9;
+}
+
+body {
+    margin:0;
+    font-family: Arial;
+    background: var(--bg);
+}
+
+.app {
+    max-width: 400px;
+    margin:auto;
+    background:white;
+    min-height:100vh;
+    padding:20px;
+}
+
+h1 {
+    color: var(--gold);
+}
+
+input, textarea {
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+}
+
+.note {
+    background:#fff;
+    border-left:4px solid var(--gold);
+    padding:10px;
+    margin-top:10px;
+    cursor:pointer;
+}
+
+button {
+    padding:10px;
+    background:var(--gold);
+    color:white;
+    border:none;
+}
+
+.fab {
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    font-size:30px;
+}
+
+.modal {
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:white;
+    padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+    <h1>Notes</h1>
+    <input type="text" id="search" placeholder="Qidirish...">
+
+    <div id="notes"></div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div class="modal" id="modal">
+    <button onclick="closeModal()">❌</button>
+    <button onclick="saveNote()">Saqlash</button>
+
+    <input id="title" placeholder="Sarlavha">
+    <textarea id="body" placeholder="Yozing..."></textarea>
+</div>
+
+<script>
+let notes = JSON.parse(localStorage.getItem("notes")) || [];
+let editId = null;
+
+const notesDiv = document.getElementById("notes");
+
+function getDate() {
+    let d = new Date();
+    return d.getDate()+"-"+(d.getMonth()+1)+"-"+d.getFullYear();
+}
+
+function render(list = notes) {
+    notesDiv.innerHTML = "";
+
+    list.forEach(n => {
+        let div = document.createElement("div");
+        div.className = "note";
+
+        div.innerHTML = `
+            <b>${n.title}</b>
+            <p>${n.body.substring(0,50)}</p>
+            <small>${n.date}</small>
+        `;
+
+        // EDIT
+        div.onclick = () => {
+            editId = n.id;
+            document.getElementById("title").value = n.title;
+            document.getElementById("body").value = n.body;
+            openModal();
+        };
+
+        // DELETE
+        div.oncontextmenu = (e) => {
+            e.preventDefault();
+            if(confirm("O‘chirilsinmi?")) {
+                notes = notes.filter(x => x.id !== n.id);
+                save();
+            }
+        };
+
+        notesDiv.appendChild(div);
+    });
+}
+
+function save() {
+    localStorage.setItem("notes", JSON.stringify(notes));
+    render();
+}
+
+function openModal() {
+    document.getElementById("modal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+    document.getElementById("title").value = "";
+    document.getElementById("body").value = "";
+    editId = null;
+}
+
+function saveNote() {
+    let t = document.getElementById("title").value;
+    let b = document.getElementById("body").value;
+
+    if(!t && !b) return;
+
+    if(editId) {
+        notes = notes.map(n => n.id === editId ? {...n, title:t, body:b} : n);
+    } else {
+        notes.unshift({
+            id: Date.now(),
+            title: t || "No title",
+            body: b,
+            date: getDate()
+        });
+    }
+
+    save();
+    closeModal();
+}
+
+// SEARCH
+document.getElementById("search").addEventListener("input", e => {
+    let v = e.target.value.toLowerCase();
+
+    let filtered = notes.filter(n =>
+        n.title.toLowerCase().includes(v) ||
+        n.body.toLowerCase().includes(v)
+    );
+
+    render(filtered);
+});
+
+// START
+render();
+</script>
+
+</body>
+  </html>
